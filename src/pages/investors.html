@@ -126,12 +126,11 @@ whatsapp: Hello Afstor, I'd like to request investor information.
           <h2 id="ic-title" class="h-xl">Request information or schedule a meeting</h2>
           <p class="lead">Your enquiry goes directly to Afstor&rsquo;s leadership team, not to our sales desk.</p>
           <ul class="contact-mini">
-            <li>{{i:mail}} <a href="mailto:office@afstor.com">office@afstor.com</a></li>
+            <li>{{i:mail}} <a href="mailto:office.ke@afstor.com">office.ke@afstor.com</a></li>
             <li>{{i:phone}} <a href="tel:+254181100200">+254 181 100 200</a></li>
           </ul>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="investor">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="investor_government">
           <div class="form-grid">
             <div class="field field--full">
               <label for="f-request">I&rsquo;d like to</label>
@@ -147,8 +146,9 @@ whatsapp: Hello Afstor, I'd like to request investor information.
               <span class="field-error" id="f-org-error"></span>
             </div>
             <div class="field">
-              <label for="f-role">Your role</label>
-              <input id="f-role" name="role" type="text" maxlength="120" autocomplete="organization-title">
+              <label for="f-role">Your role / title</label>
+              <input id="f-role" name="role" type="text" maxlength="120" autocomplete="organization-title" aria-describedby="f-role-error">
+              <span class="field-error" id="f-role-error"></span>
             </div>
             <div class="field">
               <label for="f-itype">Organisation type</label>
@@ -163,10 +163,10 @@ whatsapp: Hello Afstor, I'd like to request investor information.
               </select>
             </div>
             <div class="field field--full">
-              <label for="f-interest">Area of interest</label>
+              <label for="f-interest">Partnership interest</label>
               <select id="f-interest" name="interest">
-                <option>Equity</option>
-                <option>Debt / PAYG working capital</option>
+                <option>Investment (equity or debt)</option>
+                <option>Climate finance</option>
                 <option>Carbon credits / results-based finance</option>
                 <option>Government or county programme</option>
                 <option>Other</option>

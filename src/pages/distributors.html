@@ -121,8 +121,7 @@ whatsapp: Hi Afstor, I'm interested in becoming a distributor.
           <h2 id="apply-title" class="h-xl">Apply to partner with Afstor</h2>
           <p class="lead">Share a few details about your business. Our partnerships team will be in touch to arrange an introductory call.</p>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="distributor">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="distributor_partner">
           <div class="form-grid">
 <!-- @include form-contact-fields -->
             <div class="field">
@@ -146,9 +145,15 @@ whatsapp: Hi Afstor, I'm interested in becoming a distributor.
                 <option>Other</option>
               </select>
             </div>
-            <div class="field field--full">
-              <label for="f-reach">Current reach <span class="optional">(optional)</span></label>
-              <input id="f-reach" name="current_reach" type="text" maxlength="160" placeholder="e.g. 3 outlets, 400 customers a month">
+            <div class="field">
+              <label for="f-products">Products you currently distribute</label>
+              <input id="f-products" name="current_products" type="text" maxlength="160" placeholder="e.g. solar lanterns, cookstoves, phones" aria-describedby="f-products-error">
+              <span class="field-error" id="f-products-error"></span>
+            </div>
+            <div class="field">
+              <label for="f-reach">Approximate customer reach <span class="optional">(optional)</span></label>
+              <input id="f-reach" name="current_reach" type="text" maxlength="160" placeholder="e.g. 3 outlets, 400 customers a month" aria-describedby="f-reach-error">
+              <span class="field-error" id="f-reach-error"></span>
             </div>
             <div class="field field--full">
               <label for="f-message">Tell us about your business</label>
