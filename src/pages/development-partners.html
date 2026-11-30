@@ -112,8 +112,7 @@ whatsapp: Hi Afstor, I'd like to discuss a clean cooking programme collaboration
             <li>{{i:phone}} <a href="tel:+254181100200">+254 181 100 200</a></li>
           </ul>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="development">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="development_org">
           <div class="form-grid">
 <!-- @include form-contact-fields -->
             <div class="field">
@@ -133,8 +132,15 @@ whatsapp: Hi Afstor, I'd like to discuss a clean cooking programme collaboration
               </select>
             </div>
             <div class="field">
-              <label for="f-geo">Programme geography</label>
-              <input id="f-geo" name="geography" type="text" maxlength="120" placeholder="Counties or regions">
+              <label for="f-area">Programme area</label>
+              <select id="f-area" name="programme_area">
+                <option>Clean cooking</option><option>Energy access</option><option>Climate &amp; carbon finance</option><option>Health</option><option>Education / school feeding</option><option>Livelihoods &amp; women&rsquo;s empowerment</option><option>Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="f-geo">Region of interest</label>
+              <input id="f-geo" name="geography" type="text" maxlength="120" placeholder="Counties or regions" aria-describedby="f-geo-error">
+              <span class="field-error" id="f-geo-error"></span>
             </div>
             <div class="field">
               <label for="f-scale">Target scale</label>

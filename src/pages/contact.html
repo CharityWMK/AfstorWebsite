@@ -39,7 +39,7 @@ whatsapp: Hi Afstor, I have an enquiry.
           </ul>
         </div>
 
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form data-segmented>
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-segmented data-stakeholder-select="audience">
           <div class="form-grid">
             <div class="field field--full">
               <label for="f-audience">I am a&hellip; <span aria-hidden="true">*</span></label>
@@ -63,6 +63,7 @@ whatsapp: Hi Afstor, I have an enquiry.
               <div class="field"><label for="h-request">I&rsquo;d like to</label><select id="h-request" name="request_type"><option>Buy a system</option><option>Book a product demonstration</option></select></div>
               <div class="field"><label for="h-payment">How would you like to pay?</label><select id="h-payment" name="payment_preference"><option>Pay-as-you-go</option><option>Full payment</option><option>Not sure yet</option></select></div>
               <div class="field"><label for="h-product">Product of interest</label><select id="h-product" name="product_interest"><option>Solar-Induction Cooking System</option><option>450W Solar Panels</option><option>Not sure yet</option></select></div>
+              <div class="field field--full"><label for="h-contact-method">Preferred contact method</label><select id="h-contact-method" name="contact_method"><option>Phone call</option><option>WhatsApp</option><option>Email</option></select></div>
             </fieldset>
 
             <fieldset class="audience-fields" data-audience-fields="support" hidden disabled>
@@ -75,12 +76,14 @@ whatsapp: Hi Afstor, I have an enquiry.
               <div class="field"><label for="d-org">Business name <span aria-hidden="true">*</span></label><input id="d-org" name="organisation" type="text" maxlength="150" required aria-describedby="d-org-error"><span class="field-error" id="d-org-error"></span></div>
               <div class="field"><label for="d-county">Territory / county <span aria-hidden="true">*</span></label><input id="d-county" name="county" type="text" maxlength="80" required aria-describedby="d-county-error"><span class="field-error" id="d-county-error"></span></div>
               <div class="field field--full"><label for="d-btype">Type of business</label><select id="d-btype" name="business_type"><option>Solar / electronics dealer</option><option>Retail store</option><option>SACCO / microfinance</option><option>Agent network</option><option>NGO / implementation partner</option><option>Other</option></select></div>
+              <div class="field"><label for="d-products">Products you currently distribute</label><input id="d-products" name="current_products" type="text" maxlength="160" placeholder="e.g. solar lanterns, cookstoves, phones" aria-describedby="d-products-error"><span class="field-error" id="d-products-error"></span></div>
+              <div class="field"><label for="d-reach">Approximate customer reach <span class="optional">(optional)</span></label><input id="d-reach" name="current_reach" type="text" maxlength="160" placeholder="e.g. 3 outlets, 400 customers a month" aria-describedby="d-reach-error"><span class="field-error" id="d-reach-error"></span></div>
             </fieldset>
 
             <fieldset class="audience-fields" data-audience-fields="institution" hidden disabled>
               <legend class="sr-only">Institution details</legend>
               <div class="field"><label for="i-org">Institution name <span aria-hidden="true">*</span></label><input id="i-org" name="organisation" type="text" maxlength="150" required aria-describedby="i-org-error"><span class="field-error" id="i-org-error"></span></div>
-              <div class="field"><label for="i-type">Type of institution</label><select id="i-type" name="institution_type"><option>School</option><option>College / university</option><option>Clinic / hospital</option><option>Church / faith organisation</option><option>Community group</option><option>Other</option></select></div>
+              <div class="field"><label for="i-type">Type of institution</label><select id="i-type" name="institution_type"><option>School</option><option>College / university</option><option>Clinic / hospital</option><option>Hotel / restaurant</option><option>Church / faith organisation</option><option>Community group</option><option>Other</option></select></div>
               <div class="field"><label for="i-county">County <span aria-hidden="true">*</span></label><input id="i-county" name="county" type="text" maxlength="80" required aria-describedby="i-county-error"><span class="field-error" id="i-county-error"></span></div>
               <div class="field"><label for="i-people">People fed daily</label><input id="i-people" name="people_served" type="number" inputmode="numeric" min="1" max="1000000" step="1"></div>
             </fieldset>
@@ -89,6 +92,8 @@ whatsapp: Hi Afstor, I have an enquiry.
               <legend class="sr-only">Organisation details</legend>
               <div class="field"><label for="v-org">Organisation <span aria-hidden="true">*</span></label><input id="v-org" name="organisation" type="text" maxlength="150" required aria-describedby="v-org-error"><span class="field-error" id="v-org-error"></span></div>
               <div class="field"><label for="v-type">Organisation type</label><select id="v-type" name="org_type"><option>NGO</option><option>Foundation</option><option>UN agency / multilateral</option><option>Bilateral donor</option><option>Community-based organisation</option><option>Other</option></select></div>
+              <div class="field"><label for="v-area">Programme area</label><select id="v-area" name="programme_area"><option>Clean cooking</option><option>Energy access</option><option>Climate &amp; carbon finance</option><option>Health</option><option>Education / school feeding</option><option>Livelihoods &amp; women&rsquo;s empowerment</option><option>Other</option></select></div>
+              <div class="field"><label for="v-geo">Region of interest</label><input id="v-geo" name="geography" type="text" maxlength="120" placeholder="Counties or regions" aria-describedby="v-geo-error"><span class="field-error" id="v-geo-error"></span></div>
               <div class="field field--full"><label for="v-scale">Target scale</label><select id="v-scale" name="programme_scale"><option>Under 100 households</option><option>100 – 1,000 households</option><option>1,000 – 10,000 households</option><option>More than 10,000 households</option><option>Institutions only</option><option>Not yet defined</option></select></div>
             </fieldset>
 
@@ -96,8 +101,9 @@ whatsapp: Hi Afstor, I have an enquiry.
               <legend class="sr-only">Investor or government details</legend>
               <div class="field"><label for="n-org">Organisation <span aria-hidden="true">*</span></label><input id="n-org" name="organisation" type="text" maxlength="150" required aria-describedby="n-org-error"><span class="field-error" id="n-org-error"></span></div>
               <div class="field"><label for="n-type">Organisation type</label><select id="n-type" name="investor_type"><option>Impact investor / VC</option><option>Development finance institution</option><option>Climate / carbon finance</option><option>Bank / debt provider</option><option>National government</option><option>County government</option><option>Other</option></select></div>
-              <div class="field"><label for="n-interest">Area of interest</label><select id="n-interest" name="interest"><option>Equity</option><option>Debt / PAYG working capital</option><option>Carbon credits / results-based finance</option><option>Government or county programme</option><option>Other</option></select></div>
-              <div class="field"><label for="n-request">I&rsquo;d like to</label><select id="n-request" name="request_type"><option>Request investor information</option><option>Schedule a meeting</option></select></div>
+              <div class="field"><label for="n-role">Your role / title</label><input id="n-role" name="role" type="text" maxlength="120" autocomplete="organization-title" aria-describedby="n-role-error"><span class="field-error" id="n-role-error"></span></div>
+              <div class="field"><label for="n-interest">Partnership interest</label><select id="n-interest" name="interest"><option>Investment (equity or debt)</option><option>Climate finance</option><option>Carbon credits / results-based finance</option><option>Government or county programme</option><option>Other</option></select></div>
+              <div class="field field--full"><label for="n-request">I&rsquo;d like to</label><select id="n-request" name="request_type"><option>Request investor information</option><option>Schedule a meeting</option></select></div>
             </fieldset>
 
             <div class="field field--full">

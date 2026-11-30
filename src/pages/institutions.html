@@ -104,8 +104,7 @@ whatsapp: Hi Afstor, I'd like a quote for solar cooking at our institution.
             <li>{{i:mail}} <a href="mailto:sales.ke@afstor.com">sales.ke@afstor.com</a></li>
           </ul>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="institution">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="school_institution">
           <div class="form-grid">
 <!-- @include form-contact-fields -->
             <div class="field">
@@ -119,6 +118,7 @@ whatsapp: Hi Afstor, I'd like a quote for solar cooking at our institution.
                 <option>School</option>
                 <option>College / university</option>
                 <option>Clinic / hospital</option>
+                <option>Hotel / restaurant</option>
                 <option>Church / faith organisation</option>
                 <option>Community group</option>
                 <option>Other</option>
