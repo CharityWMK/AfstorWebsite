@@ -17,10 +17,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script>document.documentElement.classList.add('js');</script>
   <script src="analytics.js?v=13" defer></script>
-  <script src="script.js?v=12" defer></script>
+  <script src="js/forms-config.js?v=1" defer></script>
+  <script src="script.js?v=13" defer></script>
 </head>
 <body data-page="households.html">
   <a class="skip-link" href="#main">Skip to content</a>
@@ -287,8 +288,7 @@
             <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg> <a href="mailto:sales.ke@afstor.com">sales.ke@afstor.com</a></li>
           </ul>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="household">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="household">
           <div class="form-grid">
               <div class="field">
                 <label for="f-name">Full name <span aria-hidden="true">*</span></label>
@@ -327,7 +327,15 @@
                 <option>Not sure yet</option>
               </select>
             </div>
-            <div class="field field--full">
+            <div class="field">
+              <label for="f-contact-method">Preferred contact method</label>
+              <select id="f-contact-method" name="contact_method">
+                <option>Phone call</option>
+                <option>WhatsApp</option>
+                <option>Email</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="f-product">Product of interest</label>
               <select id="f-product" name="product_interest">
                 <option>Solar-Induction Cooking System</option>
@@ -348,17 +356,16 @@
               </label>
               <span class="field-error" id="f-consent-error"></span>
             </div>
+            <div class="captcha-slot" data-captcha></div>
+            <span class="field-error captcha-error" id="f-captcha-error" aria-live="polite"></span>
 
           <button class="btn btn-primary btn-lg btn-block" type="submit">Request a call back</button>
-            <input type="hidden" name="source_page" value="households.html">
-            <div class="turnstile-slot" data-turnstile></div>
             <div class="form-honeypot" aria-hidden="true">
-              <label for="f-website">Leave this field empty</label>
-              <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off">
+              <label for="f-botcheck">Leave this box unticked</label>
+              <input id="f-botcheck" name="botcheck" type="checkbox" tabindex="-1" autocomplete="off">
             </div>
-            <p class="form-note">We reply within one working day. Prefer to talk? Call <a href="tel:+254181100200">+254 181 100 200</a> or <a href="https://wa.me/254181100200?text=Hi%20Afstor%2C%20I%27d%20like%20to%20buy%20a%20solar%20cooker%20for%20my%20home." target="_blank" rel="noopener noreferrer">WhatsApp us</a>.</p>
-            <p class="form-status form-status--success" role="status" aria-live="polite" data-form-success></p>
-            <p class="form-status form-status--error" role="alert" data-form-error></p>
+            <p class="form-note">We usually reply within 1&ndash;2 working days. Prefer to talk? Call <a href="tel:+254181100200">+254 181 100 200</a> or <a href="https://wa.me/254181100200?text=Hi%20Afstor%2C%20I%27d%20like%20to%20buy%20a%20solar%20cooker%20for%20my%20home." target="_blank" rel="noopener noreferrer">WhatsApp us</a>.</p>
+            <div class="form-status form-status--error" role="alert" aria-live="assertive" data-form-error></div>
 
         </form>
       </div>

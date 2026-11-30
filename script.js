@@ -168,12 +168,20 @@
   /* ---------- Footer year ---------- */
   document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
 
-  /* ---------- Enquiry forms ----------
-     Client-side checks are only for a friendly experience; send-contact.php re-validates
-     everything. User input is only ever written to the page with textContent. */
+  /* ---------- Enquiry forms (Web3Forms) ----------
+     Every form posts JSON to Web3Forms with the access key for its stakeholder type. Keys and
+     routing live in js/forms-config.js only. User input is only ever written to the page with
+     textContent, and Google Analytics only ever receives the stakeholder type. */
   const forms = [...document.querySelectorAll('[data-enquiry-form]')];
-  const ENDPOINT = 'send-contact.php';
-  const MIN_FILL_MS = 3200;
+  const CONFIG = window.AFSTOR_FORMS || null;
+  const MIN_FILL_MS = 3000;
+  const RATE_LIMIT_MS = 60000;
+  const RATE_KEY = 'afstor_last_enquiry';
+  const SEND_TIMEOUT_MS = 20000;
+  const pageLoadedAt = Date.now();
+  const PHONE = { label: '+254 181 100 200', href: 'tel:+254181100200' };
+  const WHATSAPP = 'https://wa.me/254181100200?text=' + encodeURIComponent("Hi Afstor, I tried to send an enquiry on your website but it didn't go through.");
+  const GENERIC_ERROR = 'Something went wrong. Please try again or reach us on WhatsApp/phone.';
 
   const TEXT_RE = /^[\p{L}\p{M}\p{N}][\p{L}\p{M}\p{N} &.,'’()/:+#%-]*$/u;
   const PLACE_RE = /^[\p{L}\p{M}][\p{L}\p{M}\p{N} ,.'’()/-]*$/u;
@@ -182,11 +190,12 @@
     organisation: { re: TEXT_RE, msg: 'Please remove unusual symbols.' },
     role: { re: TEXT_RE, msg: 'Please remove unusual symbols.' },
     current_reach: { re: TEXT_RE, msg: 'Please remove unusual symbols.' },
+    current_products: { re: TEXT_RE, msg: 'Please remove unusual symbols.' },
     county: { re: PLACE_RE, msg: 'Use letters and spaces only.' },
     geography: { re: PLACE_RE, msg: 'Use letters and spaces only.' }
   };
 
-  /* Kenyan formats (07xx, 01xx, +254, 254) and international numbers. Mirrors the server rule. */
+  /* Kenyan formats (07xx, 01xx, +254 / 254) plus international numbers written with a leading +. */
   function isValidPhone(value) {
     if (!/^\+?[0-9][0-9 -]{6,18}[0-9]$/.test(value)) return false;
     const digits = value.replace(/\D/g, '');
@@ -198,7 +207,7 @@
   }
 
   const activeFields = (form) => [...form.querySelectorAll('input, select, textarea')]
-    .filter((f) => f.type !== 'hidden' && f.name && f.name !== 'website' && !f.matches(':disabled'));
+    .filter((f) => f.type !== 'hidden' && f.name && f.name !== 'botcheck' && !f.matches(':disabled'));
 
   function validateField(field) {
     const isBox = field.type === 'checkbox';
@@ -216,12 +225,12 @@
     } else if (field.name === 'email' && value && !/^[^\s@<>()[\]\\,;:"]+@[^\s@<>()[\]\\,;:"]+\.[^\s@<>()[\]\\,;:"]{2,}$/.test(value)) {
       message = 'Enter a valid email address.';
     } else if (field.name === 'phone' && value && !isValidPhone(value)) {
-      message = 'Enter a valid phone number, e.g. 0712 345 678 or +254 712 345 678.';
+      message = 'Enter a valid phone number, e.g. 0712 345 678, 0110 123 456 or +254 712 345 678.';
     } else if (field.type === 'number' && value && (!/^\d+$/.test(value) || Number(value) < Number(field.min || 0) || Number(value) > Number(field.max || Infinity))) {
       message = 'Enter a whole number.';
     } else if (rule && value && !rule.re.test(value)) {
       message = rule.msg;
-    } else if (field.tagName === 'SELECT' && value && ![...field.options].some((o) => o.value === field.value)) {
+    } else if (field.tagName === 'SELECT' && ![...field.options].some((o) => o.value === field.value && !o.disabled)) {
       message = 'Choose one of the listed options.';
     } else if (field.name === 'message' && field.required && value.length < 10) {
       message = 'Please tell us a little more (at least 10 characters).';
@@ -235,6 +244,32 @@
   function clearErrors(form) {
     form.querySelectorAll('[aria-invalid]').forEach((f) => f.setAttribute('aria-invalid', 'false'));
     form.querySelectorAll('.field-error').forEach((e) => { e.textContent = ''; });
+    showError(form, '');
+  }
+
+  /* Form-level message. Text only; the optional phone/WhatsApp links are built as elements. */
+  function showError(form, text, withContacts = false) {
+    const box = form.querySelector('[data-form-error]');
+    if (!box) return;
+    box.replaceChildren();
+    if (!text) return;
+    const line = document.createElement('span');
+    line.textContent = text;
+    box.append(line);
+    if (withContacts) {
+      const links = document.createElement('span');
+      links.className = 'form-status-contacts';
+      const call = document.createElement('a');
+      call.href = PHONE.href;
+      call.textContent = `Call ${PHONE.label}`;
+      const chat = document.createElement('a');
+      chat.href = WHATSAPP;
+      chat.target = '_blank';
+      chat.rel = 'noopener noreferrer';
+      chat.textContent = 'Chat on WhatsApp';
+      links.append(call, chat);
+      box.append(links);
+    }
   }
 
   function setupSegmented(form) {
@@ -260,137 +295,277 @@
     if (requested && [...select.options].some((o) => o.value === requested)) select.value = requested;
     select.addEventListener('change', apply);
     apply();
+    form.afstorApplyAudience = apply;
   }
 
-  /* CSRF token (and optional Cloudflare Turnstile site key) for this browser session. */
-  const session = { token: '', siteKey: '', loadedAt: 0 };
-  function loadToken() {
-    return fetch(`${ENDPOINT}?action=token`, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error('token'))))
-      .then((data) => {
-        session.token = typeof data.token === 'string' ? data.token : '';
-        session.siteKey = typeof data.turnstile_site_key === 'string' ? data.turnstile_site_key : '';
-        session.loadedAt = Date.now();
-        if (session.siteKey) setupTurnstile();
-      })
-      .catch(() => { session.token = ''; });
+  /* Pathway forms name their stakeholder type; the Contact form takes it from the "I am a…" choice.
+     Anything missing or unrecognised is routed with the fallback (Household) key. */
+  function stakeholderFor(form) {
+    let key = form.dataset.stakeholder;
+    const selectName = form.dataset.stakeholderSelect;
+    if (selectName) {
+      const choice = form.elements[selectName] ? form.elements[selectName].value : '';
+      key = Object.prototype.hasOwnProperty.call(CONFIG.contactOptions, choice) ? CONFIG.contactOptions[choice] : '';
+    }
+    return Object.prototype.hasOwnProperty.call(CONFIG.stakeholders, key) ? key : CONFIG.fallback;
   }
 
-  /* Cloudflare Turnstile: only loaded once a site key is configured on the server. */
-  const widgets = new Map();
-  function setupTurnstile() {
-    const render = () => forms.forEach((form) => {
-      const slot = form.querySelector('[data-turnstile]');
-      if (!slot || widgets.has(form) || !window.turnstile) return;
-      widgets.set(form, window.turnstile.render(slot, { sitekey: session.siteKey, appearance: 'interaction-only', action: 'enquiry' }));
+  /* The visible label is used as the field name in the email, e.g. "County / town". */
+  function labelText(form, field) {
+    const label = field.id && form.querySelector(`label[for="${CSS.escape(field.id)}"]`);
+    if (!label) return field.name;
+    const copy = label.cloneNode(true);
+    copy.querySelectorAll('[aria-hidden="true"], .optional').forEach((el) => el.remove());
+    return copy.textContent.replace(/\s+/g, ' ').trim() || field.name;
+  }
+
+  function buildPayload(form, key) {
+    const stakeholder = CONFIG.stakeholders[key];
+    const payload = {
+      access_key: stakeholder.accessKey,
+      subject: `New ${stakeholder.label} enquiry – Afstor website`,
+      from_name: CONFIG.fromName,
+      stakeholder_type: key,
+      page_url: window.location.origin + window.location.pathname
+    };
+    activeFields(form).forEach((field) => {
+      if (field.type === 'checkbox') {
+        if (field.name === 'consent') payload.Consent = field.checked ? 'Agreed to the Privacy Policy' : 'Not given';
+        return;
+      }
+      const value = field.tagName === 'SELECT'
+        ? (field.selectedOptions[0] ? field.selectedOptions[0].textContent.trim() : '')
+        : field.value.trim();
+      if (!value) return;
+      if (field.name === 'name' || field.name === 'email') payload[field.name] = value; // Web3Forms uses these for the sender and Reply-To
+      else payload[labelText(form, field)] = value;
     });
-    if (window.turnstile) { render(); return; }
-    if (document.querySelector('script[data-turnstile-api]')) return;
+    const token = captchaToken(form);
+    if (token) payload['h-captcha-response'] = token;
+    return payload;
+  }
+
+  /* ---------- hCaptcha (Web3Forms' free integration), loaded only when a form is near ---------- */
+  const captcha = { state: 'idle', widgets: new Map() };
+  const captchaOn = () => Boolean(CONFIG && CONFIG.hcaptcha && CONFIG.hcaptcha.enabled && CONFIG.hcaptcha.siteKey);
+
+  function renderCaptchas() {
+    if (!window.hcaptcha) return;
+    forms.forEach((form) => {
+      const slot = form.querySelector('[data-captcha]');
+      if (!slot || captcha.widgets.has(form)) return;
+      try {
+        captcha.widgets.set(form, window.hcaptcha.render(slot, {
+          sitekey: CONFIG.hcaptcha.siteKey,
+          size: window.innerWidth < 360 ? 'compact' : 'normal',
+          callback: () => { const err = form.querySelector('#f-captcha-error'); if (err) err.textContent = ''; }
+        }));
+      } catch {
+        captcha.state = 'failed';
+      }
+    });
+  }
+
+  function loadCaptcha() {
+    if (!captchaOn() || captcha.state !== 'idle') return;
+    captcha.state = 'loading';
+    window.afstorHcaptchaReady = () => { captcha.state = 'ready'; renderCaptchas(); };
     const script = document.createElement('script');
-    script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.src = 'https://js.hcaptcha.com/1/api.js?render=explicit&recaptchacompat=off&onload=afstorHcaptchaReady';
     script.async = true;
-    script.dataset.turnstileApi = '';
-    script.addEventListener('load', render);
+    script.addEventListener('error', () => { captcha.state = 'failed'; });
     document.head.appendChild(script);
   }
-  const turnstileToken = (form) => (widgets.has(form) && window.turnstile ? window.turnstile.getResponse(widgets.get(form)) || '' : '');
-  const resetTurnstile = (form) => { if (widgets.has(form) && window.turnstile) window.turnstile.reset(widgets.get(form)); };
 
-  const wait = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-
-  async function postEnquiry(form) {
-    const payload = Object.fromEntries(new FormData(form));
-    delete payload['cf-turnstile-response']; // Turnstile's own hidden input; we send it under our field name
-    payload.csrf_token = session.token;
-    const captcha = turnstileToken(form);
-    if (captcha) payload.cf_turnstile_response = captcha;
-    const response = await fetch(form.action, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    let result;
-    try {
-      result = await response.json();
-    } catch {
-      throw new Error('We could not send your enquiry right now. Please call or WhatsApp us on +254 181 100 200.');
-    }
-    return { response, result };
+  function captchaToken(form) {
+    if (!captcha.widgets.has(form) || !window.hcaptcha) return '';
+    try { return window.hcaptcha.getResponse(captcha.widgets.get(form)) || ''; } catch { return ''; }
   }
 
-  if (forms.length) loadToken();
+  function resetCaptcha(form) {
+    if (!captcha.widgets.has(form) || !window.hcaptcha) return;
+    try { window.hcaptcha.reset(captcha.widgets.get(form)); } catch { /* ignore */ }
+  }
+
+  if (forms.length && captchaOn()) {
+    if ('IntersectionObserver' in window) {
+      const near = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) { near.disconnect(); loadCaptcha(); }
+      }, { rootMargin: '600px 0px' });
+      forms.forEach((form) => near.observe(form));
+    }
+    forms.forEach((form) => form.addEventListener('focusin', loadCaptcha, { once: true }));
+  }
+
+  /* ---------- Client-side rate limit: one enquiry per browser per minute ---------- */
+  function lastSentAt() {
+    try { return Number(window.localStorage.getItem(RATE_KEY)) || 0; } catch { return 0; }
+  }
+  function markSent() {
+    try { window.localStorage.setItem(RATE_KEY, String(Date.now())); } catch { /* storage blocked */ }
+  }
+
+  async function send(payload) {
+    const controller = 'AbortController' in window ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), SEND_TIMEOUT_MS) : 0;
+    try {
+      const response = await fetch(CONFIG.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(payload),
+        credentials: 'omit',
+        signal: controller ? controller.signal : undefined
+      });
+      let result = null;
+      try { result = await response.json(); } catch { result = null; }
+      return Boolean(response.ok && result && result.success === true);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function svgIcon(name) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('class', 'icon');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+    use.setAttribute('href', `#i-${name}`);
+    svg.append(use);
+    return svg;
+  }
+
+  /* Replaces the form with a thank-you panel. The visitor's name is set with textContent only. */
+  function showThanks(form, key, firstName) {
+    const panel = document.createElement('div');
+    panel.className = 'enquiry-form card form-thanks';
+    panel.tabIndex = -1;
+    panel.setAttribute('role', 'status');
+    const titleId = `${form.id || 'enquiry'}-thanks-title`;
+    panel.setAttribute('aria-labelledby', titleId);
+
+    const badge = document.createElement('span');
+    badge.className = 'icon-badge';
+    badge.append(svgIcon('check'));
+    const title = document.createElement('h3');
+    title.id = titleId;
+    title.textContent = `Thank you${firstName ? `, ${firstName}` : ''}!`;
+    const body = document.createElement('p');
+    body.textContent = CONFIG.stakeholders[key].thanks;
+    const help = document.createElement('p');
+    help.append('Need us sooner? Call ');
+    const call = document.createElement('a');
+    call.href = PHONE.href;
+    call.textContent = PHONE.label;
+    help.append(call, '.');
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn btn-ghost';
+    again.textContent = 'Send another enquiry';
+    again.addEventListener('click', () => {
+      panel.remove();
+      form.hidden = false;
+      const first = activeFields(form)[0];
+      if (first) first.focus();
+    });
+
+    panel.append(badge, title, body, help, again);
+    form.hidden = true;
+    form.after(panel);
+    panel.focus();
+  }
 
   forms.forEach((form) => {
     if (form.hasAttribute('data-segmented')) setupSegmented(form);
+    /* Inline errors are announced to screen readers as they appear. */
+    form.querySelectorAll('.field-error').forEach((e) => e.setAttribute('aria-live', 'polite'));
 
     form.addEventListener('input', (e) => {
       if (e.target.getAttribute('aria-invalid') === 'true') validateField(e.target);
     });
     form.addEventListener('change', (e) => {
-      if (e.target.type === 'checkbox') validateField(e.target);
+      if (e.target.type === 'checkbox' && e.target.name !== 'botcheck') validateField(e.target);
     });
     form.addEventListener('focusout', (e) => {
+      /* Skip when focus is moving to the submit button: removing an error message here would
+         shift the layout under the pointer and the click would miss. Submit validates anyway. */
+      if (e.relatedTarget && e.relatedTarget.matches && e.relatedTarget.matches('button[type="submit"]')) return;
       if (e.target.matches('input, select, textarea') && e.target.type !== 'checkbox' && e.target.value.trim()) validateField(e.target);
     });
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
-      const success = form.querySelector('[data-form-success]');
-      const failure = form.querySelector('[data-form-error]');
+      if (form.dataset.sending === 'true') return;
       const button = form.querySelector('button[type="submit"]');
+      const captchaError = form.querySelector('#f-captcha-error');
+      showError(form, '');
+      if (captchaError) captchaError.textContent = '';
+
+      if (!CONFIG) { showError(form, GENERIC_ERROR, true); return; }
+
       const fields = activeFields(form);
       const valid = fields.map(validateField).every(Boolean);
-      if (success) success.textContent = '';
-      if (failure) failure.textContent = '';
-
       if (!valid) {
+        showError(form, 'Please check the highlighted fields.');
         const first = fields.find((f) => f.getAttribute('aria-invalid') === 'true');
         if (first) first.focus();
         return;
       }
 
+      const key = stakeholderFor(form);
+      const firstName = (form.querySelector('[name="name"]')?.value || '').trim().split(/\s+/)[0].slice(0, 40);
+
+      /* Honeypot: real visitors never see or tick this box. Pretend it worked and send nothing. */
+      const trap = form.querySelector('[name="botcheck"]');
+      if (trap && trap.checked) { showThanks(form, key, ''); return; }
+
+      if (Date.now() - pageLoadedAt < MIN_FILL_MS) {
+        showError(form, 'That was quick! Please check your details, then press send again.');
+        return;
+      }
+      const sinceLast = Date.now() - lastSentAt();
+      if (sinceLast >= 0 && sinceLast < RATE_LIMIT_MS) {
+        showError(form, 'You have just sent an enquiry. Please wait a minute before sending another.', true);
+        return;
+      }
+      if (captcha.widgets.has(form) && !captchaToken(form)) {
+        if (captchaError) captchaError.textContent = 'Please tick the "I am human" box before sending.';
+        const frame = form.querySelector('[data-captcha] iframe');
+        if (frame) frame.focus();
+        return;
+      }
+
       const label = button.textContent;
+      form.dataset.sending = 'true';
       button.disabled = true;
       button.setAttribute('aria-busy', 'true');
       button.textContent = 'Sending…';
 
+      let ok = false;
       try {
-        if (!session.token) await loadToken();
-        const early = MIN_FILL_MS - (Date.now() - session.loadedAt);
-        if (early > 0) await wait(early);
-
-        let { response, result } = await postEnquiry(form);
-        if (!result.ok && (result.code === 'token' || result.code === 'too_fast')) {
-          /* Session expired (e.g. the page was left open for hours): fresh token, retry once. */
-          await loadToken();
-          await wait(MIN_FILL_MS);
-          ({ response, result } = await postEnquiry(form));
-        }
-        if (!response.ok || !result.ok) throw new Error(result.message || 'We could not send your enquiry. Please try again.');
-
-        if (typeof result.token === 'string' && result.token) session.token = result.token;
-        /* Analytics: only the stakeholder type, never personal data, and only after server success. */
-        const STAKEHOLDER = { household: 'household', support: 'household', distributor: 'distributor_partner', institution: 'school_institution', development: 'development_org', investor: 'investor_government', general: 'other' };
-        const audience = new FormData(form).get('audience');
-        if (window.afstorAnalytics && STAKEHOLDER[audience]) window.afstorAnalytics.track('generate_lead', { stakeholder_type: STAKEHOLDER[audience] });
-        const name = (form.querySelector('[name="name"]')?.value || '').trim().split(' ')[0];
-        if (success) success.textContent = `Thank you${name ? `, ${name}` : ''}. ${result.message}`;
-        form.reset();
-        clearErrors(form);
-        if (form.hasAttribute('data-segmented')) form.querySelector('select[name="audience"]').dispatchEvent(new Event('change'));
-      } catch (error) {
-        if (failure) {
-          failure.textContent = error instanceof Error && error.message && error.message !== 'token'
-            ? error.message
-            : 'We could not send your enquiry. Please try again, or call or WhatsApp us on +254 181 100 200.';
-        }
+        ok = await send(buildPayload(form, key));
+      } catch {
+        ok = false;
       } finally {
-        resetTurnstile(form);
+        delete form.dataset.sending;
         button.disabled = false;
         button.removeAttribute('aria-busy');
         button.textContent = label;
+        resetCaptcha(form); // hCaptcha tokens are single-use
       }
+
+      if (!ok) {
+        showError(form, GENERIC_ERROR, true); // the visitor's entries are kept
+        return;
+      }
+
+      markSent();
+      /* Analytics: only after Web3Forms confirms success, and only the stakeholder type. */
+      if (window.afstorAnalytics) window.afstorAnalytics.track('generate_lead', { stakeholder_type: key });
+      form.reset();
+      clearErrors(form);
+      if (form.afstorApplyAudience) form.afstorApplyAudience();
+      showThanks(form, key, firstName);
     });
   });
 

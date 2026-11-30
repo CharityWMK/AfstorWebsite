@@ -147,8 +147,7 @@ whatsapp: Hi Afstor, I'd like to buy a solar cooker for my home.
             <li>{{i:mail}} <a href="mailto:sales.ke@afstor.com">sales.ke@afstor.com</a></li>
           </ul>
         </div>
-        <form class="enquiry-form card" action="send-contact.php" method="post" novalidate data-enquiry-form>
-          <input type="hidden" name="audience" value="household">
+        <form class="enquiry-form card" action="https://api.web3forms.com/submit" method="post" novalidate data-enquiry-form data-stakeholder="household">
           <div class="form-grid">
 <!-- @include form-contact-fields -->
             <div class="field">
@@ -172,7 +171,15 @@ whatsapp: Hi Afstor, I'd like to buy a solar cooker for my home.
                 <option>Not sure yet</option>
               </select>
             </div>
-            <div class="field field--full">
+            <div class="field">
+              <label for="f-contact-method">Preferred contact method</label>
+              <select id="f-contact-method" name="contact_method">
+                <option>Phone call</option>
+                <option>WhatsApp</option>
+                <option>Email</option>
+              </select>
+            </div>
+            <div class="field">
               <label for="f-product">Product of interest</label>
               <select id="f-product" name="product_interest">
                 <option>Solar-Induction Cooking System</option>
