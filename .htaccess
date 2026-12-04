@@ -7,6 +7,9 @@
 
 Options -Indexes -MultiViews
 DirectoryIndex index.html
+
+# Missing pages: branded page, served with a real 404 status.
+ErrorDocument 404 /404.html
 ServerSignature Off
 AddDefaultCharset utf-8
 
@@ -16,10 +19,22 @@ SetEnvIfNoCase Host "^(www\.)?staging\." AFSTOR_STAGING=1
 <IfModule mod_rewrite.c>
   RewriteEngine On
 
-  # 1. Force HTTPS with a permanent redirect (also works behind proxies such as Cloudflare).
+  # 1. One official domain: https://www.afstor.co.ke. The bare domain (http or https) goes there in
+  #    one 301, keeping the path and query string. Staging hosts are not affected.
+  #    SSL certificate checks under /.well-known/ are left alone so AutoSSL keeps renewing.
+  RewriteCond %{HTTP_HOST} ^afstor\.co\.ke\.?(:\d+)?$ [NC]
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://www.afstor.co.ke%{REQUEST_URI} [L,R=301,NE]
+
+  #    Force HTTPS for every other host (www and staging), also behind proxies such as Cloudflare.
   RewriteCond %{HTTPS} !=on
   RewriteCond %{HTTP:X-Forwarded-Proto} !=https
   RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301,NE]
+
+  #    /index.html -> / (matched on the browser's request line, so Apache's own
+  #    DirectoryIndex lookup for "/" cannot loop). The query string is kept.
+  RewriteCond %{THE_REQUEST} ^[A-Z]+\s/+index\.html[\s?] [NC]
+  RewriteRule ^index\.html$ / [L,R=301]
 
   # 2. Staging serves a "disallow everything" robots.txt; production serves the normal one.
   RewriteCond %{HTTP_HOST} ^(www\.)?staging\. [NC]
