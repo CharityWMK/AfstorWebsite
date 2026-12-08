@@ -420,9 +420,7 @@ ul, ol { margin: 0; padding: 0; }
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: rgb(255 255 255 / 94%);
-  backdrop-filter: saturate(160%) blur(12px);
-  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  background: var(--white);
 }
 .site-header.is-scrolled { border-bottom-color: var(--line); box-shadow: 0 6px 20px -16px rgb(31 39 27 / 40%); }
 
@@ -1007,9 +1005,7 @@ ul, ol { margin: 0; padding: 0; }
   top: var(--header-h);
   z-index: 40;
   border-bottom: 1px solid var(--line);
-  background: rgb(255 255 255 / 96%);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: var(--white);
 }
 .subnav ul {
   list-style: none;
