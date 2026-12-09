@@ -7,6 +7,24 @@
    Mobile-first. Breakpoints: 640px, 900px, 1100px.
    ========================================================================== */
 
+/* ---------- 0. Brand font (self-hosted) ----------
+   Plus Jakarta Sans, the same variable "latin" file Google Fonts serves (all weights in one
+   27 KB file, SIL Open Font License, see fonts/OFL.txt). Served from our own domain and
+   preloaded in <head>, so it usually arrives with this stylesheet instead of ~1 s later. */
+@font-face { font-family: "Plus Jakarta Sans"; font-style: normal; font-weight: 200 800; font-display: swap; src: url("fonts/plus-jakarta-sans-latin.woff2") format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* ---------- Font fallback ----------
+   Arial resized to take up the same space as Plus Jakarta Sans, so text doesn't
+   reflow (and push the page around) when the web font finishes loading.
+   Values measured per weight in Chrome; regenerate if the brand font changes.
+   unicode-range = Google Fonts' "latin" subset of Plus Jakarta Sans, so characters the
+   brand font lacks (arrows, subscripts) still come from the system font as before. */
+@font-face { font-family: "Jakarta Fallback"; font-weight: 400; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 105.53%; ascent-override: 98.55%; descent-override: 20.85%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jakarta Fallback"; font-weight: 500; src: local("Arial"), local("ArialMT"), local("Liberation Sans"); size-adjust: 106.59%; ascent-override: 97.57%; descent-override: 20.64%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jakarta Fallback"; font-weight: 600; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 99.99%; ascent-override: 104.01%; descent-override: 22%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jakarta Fallback"; font-weight: 700; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 100.93%; ascent-override: 103.04%; descent-override: 21.8%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Jakarta Fallback"; font-weight: 800; src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"); size-adjust: 101.83%; ascent-override: 102.14%; descent-override: 21.61%; line-gap-override: 0%; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
 /* ---------- 1. Tokens ---------- */
 :root {
   /* Brand */
@@ -45,7 +63,7 @@
   --whatsapp: #25D366;
 
   /* Type */
-  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Jakarta Fallback", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
   --fs-display: clamp(2.6rem, 1.55rem + 4.3vw, 5rem);
   --fs-h1: clamp(2.25rem, 1.5rem + 3vw, 4rem);
   --fs-h2: clamp(1.85rem, 1.4rem + 1.8vw, 2.85rem);
@@ -427,7 +445,7 @@ ul, ol { margin: 0; padding: 0; }
 .header-inner { display: flex; align-items: center; gap: 1rem; height: var(--header-h); }
 
 .brand { display: flex; align-items: center; flex-shrink: 0; margin-right: auto; }
-.brand img { width: auto; height: 3.4rem; }
+.brand img { width: auto; height: 3.4rem; aspect-ratio: 634 / 515; }
 
 .header-actions { display: flex; align-items: center; gap: 0.5rem; }
 .header-cta { display: none; }
@@ -1365,12 +1383,12 @@ ul, ol { margin: 0; padding: 0; }
 @media (min-width: 640px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1000px) { .footer-grid { grid-template-columns: 1.5fr 1fr 1fr 1.3fr; gap: 3rem; } }
 .footer-logo { display: inline-block; padding: 0.4rem 0.6rem; border-radius: var(--r-md); background: var(--white); }
-.footer-logo img { width: auto; height: 3.5rem; }
+.footer-logo img { width: auto; height: 3.5rem; aspect-ratio: 634 / 515; }
 .footer-brand p { max-width: 22rem; margin-top: 1.25rem; }
 .footer-social { list-style: none; display: flex; gap: 0.5rem; margin-top: 1.25rem; }
 .footer-social a { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border: 1px solid rgb(255 255 255 / 15%); border-radius: 50%; color: var(--white); transition: background-color 0.2s, border-color 0.2s; }
 .footer-social a:hover { border-color: var(--leaf-500); background: rgb(153 190 127 / 15%); color: var(--white); }
-.footer-heading { margin-bottom: 1.1rem; color: var(--leaf-500); font-size: var(--fs-xs); font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.footer-heading { margin: 0 0 1.1rem; color: var(--leaf-500); font-size: var(--fs-xs); font-weight: 700; line-height: 1.12; letter-spacing: 0.14em; text-transform: uppercase; text-wrap: balance; }
 .footer-col ul { list-style: none; display: grid; gap: 0.65rem; }
 .footer-col a { color: rgb(255 255 255 / 75%); text-decoration: none; }
 .footer-col a:hover { color: var(--white); }

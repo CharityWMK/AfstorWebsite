@@ -12,6 +12,8 @@ DirectoryIndex index.html
 ErrorDocument 404 /404.html
 ServerSignature Off
 AddDefaultCharset utf-8
+# Self-hosted brand font (older Apache builds don't know this type).
+AddType font/woff2 .woff2
 
 # ---- Staging detection (any host starting with "staging." or "www.staging.") ----
 SetEnvIfNoCase Host "^(www\.)?staging\." AFSTOR_STAGING=1

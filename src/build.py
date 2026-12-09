@@ -13,6 +13,8 @@ Pages live in src/pages/*.html. Each page starts with a metadata comment:
     modified: 2026-12-04     (optional, articles: dateModified; defaults to the <time datetime> date)
     product: Product name    (optional; adds Product structured data, using description + image)
     product_image: path      (optional; image for the Product structured data)
+    product_price: 96000 KES (optional; adds an Offer. Only use a price that is shown publicly on the site)
+    product_offer_page: households.html  (optional; page where that price is shown; default this page)
     canonical: none          (optional; for pages that must not have one, such as 404.html)
     root_paths: yes          (optional; rewrites relative links to /... so the page works at any URL)
     -->
@@ -161,12 +163,21 @@ def structured_data(name: str, meta: dict[str, str], body: str, image_url: str) 
         graph.append({"@type": "BreadcrumbList", "@id": url + "#breadcrumb", "itemListElement": crumbs})
     if meta.get("product"):
         product_image = SITE_URL + meta.get("product_image", meta.get("image", DEFAULT_IMAGE))
-        graph.append({
+        product = {
             "@type": "Product", "@id": url + "#product", "name": meta["product"],
             "description": meta["description"], "image": product_image,
             "brand": {"@type": "Brand", "name": "Afstor Energy"},
             "manufacturer": {"@id": ORGANIZATION["@id"]},
-        })
+        }
+        if meta.get("product_price"):
+            price, currency = meta["product_price"].split()
+            product["offers"] = {
+                "@type": "Offer", "price": price, "priceCurrency": currency,
+                "url": SITE_URL + meta.get("product_offer_page", name),
+                "itemCondition": "https://schema.org/NewCondition",
+                "seller": {"@id": ORGANIZATION["@id"]},
+            }
+        graph.append(product)
     if meta.get("og_type") == "article":
         h1 = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S)
         published = re.search(r'<time datetime="(\d{4}-\d{2}-\d{2})', body)
