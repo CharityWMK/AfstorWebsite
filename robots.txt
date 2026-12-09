@@ -3,3 +3,5 @@ Disallow: /send-contact.php
 Disallow: /csp-report.php
 Disallow: /design-system.html
 Disallow: /src/
+
+Sitemap: https://www.afstor.co.ke/sitemap.xml
